@@ -4,9 +4,9 @@ import org.springframework.stereotype.Service;
 import uk.gov.companieshouse.api.error.ApiErrorResponseException;
 import uk.gov.companieshouse.api.handler.exception.URIValidationException;
 import uk.gov.companieshouse.api.model.ApiResponse;
-import uk.gov.companieshouse.api.model.filetransfer.AvStatusApi;
-import uk.gov.companieshouse.api.model.filetransfer.FileApi;
-import uk.gov.companieshouse.api.model.filetransfer.FileDetailsApi;
+import uk.gov.companieshouse.api.filetransfer.AvStatus;
+import uk.gov.companieshouse.api.filetransfer.FileApi;
+import uk.gov.companieshouse.api.filetransfer.FileDetailsApi;
 import uk.gov.companieshouse.filevalidationservice.exception.FileDetailsException;
 import uk.gov.companieshouse.filevalidationservice.exception.FileDownloadException;
 import uk.gov.companieshouse.filevalidationservice.exception.FileUploadException;
@@ -70,9 +70,9 @@ public class FileTransferService {
             // No file with id
             if (details.isEmpty()) {
                 return Optional.empty();
-            } else if (details.get().getAvStatusApi().equals(AvStatusApi.INFECTED)) {
+            } else if (details.get().getAvStatus().equals(AvStatus.INFECTED)) {
                 throw new DownloadAvStatusException(String.format("Av Status is infected for file %s", id));
-            } else if (details.get().getAvStatusApi().equals(AvStatusApi.NOT_SCANNED)) {
+            } else if (details.get().getAvStatus().equals(AvStatus.NOT_SCANNED)) {
                 throw new FileDownloadException(String.format("Av has not ran for file %s", id));
             }
 
@@ -86,8 +86,7 @@ public class FileTransferService {
     }
     public String upload(MultipartFile file, FileMetaData fileMetaData) throws FileUploadException {
         try {
-            var fileApi = new FileApi(fileMetaData.getFileName(),file.getBytes(),"text/csv",(int)file.getSize(),".csv");
-            var uploadResponse =  fileTransferEndpoint.upload(fileApi);
+            var uploadResponse =  fileTransferEndpoint.upload(file.getInputStream(), "text/csv", fileMetaData.getFileName());
             var fileValidation = setFileToValidate(uploadResponse.getData().getId(), fileMetaData);
             var insertedRecord = fileValidationRepository.insert(fileValidation);
             return insertedRecord.getId();

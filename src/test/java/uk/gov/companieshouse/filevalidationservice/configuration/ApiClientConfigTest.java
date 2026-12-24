@@ -11,8 +11,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ApiClientConfigTest {
 
     @Test
-    void getInternalApiClientReturnsInternalApiClient(){
-        Assertions.assertNotNull( new ApiClientConfig().getInternalApiClient() );
+    void internalFileTransferClientUsesConfiguredBasePath() {
+        String basePath = "http://api.chs.local:4001";
+        var client = new ApiClientConfig().internalFileTransferClient(basePath, "test-key");
+
+        Assertions.assertEquals(basePath, client.getBasePath());
+        Assertions.assertEquals(basePath, client.getInternalBasePath());
+        Assertions.assertNotNull(client.privateFileTransferHandler());
     }
 
 }
